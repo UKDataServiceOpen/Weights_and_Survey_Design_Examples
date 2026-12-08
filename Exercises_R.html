@@ -88,8 +88,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
   <li><a href="#survey-weighting-and-design-in-r" id="toc-survey-weighting-and-design-in-r" class="nav-link" data-scroll-target="#survey-weighting-and-design-in-r"><span class="header-section-number">2</span> Survey weighting and design in R</a>
   <ul class="collapse">
-  <li><a href="#general-weighting-functions" id="toc-general-weighting-functions" class="nav-link" data-scroll-target="#general-weighting-functions"><span class="header-section-number">2.1</span> <strong>General weighting functions</strong></a></li>
-  <li><a href="#survey-analysis-functions" id="toc-survey-analysis-functions" class="nav-link" data-scroll-target="#survey-analysis-functions"><span class="header-section-number">2.2</span> <strong>Survey analysis functions</strong></a></li>
+  <li><a href="#weighting-only-procedures" id="toc-weighting-only-procedures" class="nav-link" data-scroll-target="#weighting-only-procedures"><span class="header-section-number">2.1</span> <strong>Weighting only procedures</strong></a></li>
+  <li><a href="#specialised-survey-procedures" id="toc-specialised-survey-procedures" class="nav-link" data-scroll-target="#specialised-survey-procedures"><span class="header-section-number">2.2</span> <strong>Specialised survey procedures</strong></a></li>
   </ul></li>
   <li><a href="#data-and-software-requirements" id="toc-data-and-software-requirements" class="nav-link" data-scroll-target="#data-and-software-requirements"><span class="header-section-number">3</span> Data and software requirements</a></li>
   <li><a href="#identifying-the-survey-design" id="toc-identifying-the-survey-design" class="nav-link" data-scroll-target="#identifying-the-survey-design"><span class="header-section-number">4</span> Identifying the survey design</a></li>
@@ -123,15 +123,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 
 
-<div class="quarto-title-meta-author">
-  <div class="quarto-title-meta-heading">Authors</div>
-  <div class="quarto-title-meta-heading">Affiliation</div>
-  
-  </div>
 
 <div class="quarto-title-meta">
 
-      
+    
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
@@ -164,13 +159,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="survey-weighting-and-design-in-r" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Survey weighting and design in R</h1>
 <p>There are several ways to apply survey weights in R. A key distinction is between general weighting functions which apply weifhts without accounting for the survey design, and survey-specific approaches, which can account for survey design when estimating measures of precision such as confidence intervals.</p>
-<section id="general-weighting-functions" class="level2" data-number="2.1">
-<h2 data-number="2.1" class="anchored" data-anchor-id="general-weighting-functions"><span class="header-section-number">2.1</span> <strong>General weighting functions</strong></h2>
-<p>Base R provides some functionality for weighted analysis, including functions such as <code>weighted.mean()</code> and regression models like <code>lm()</code> that allow the use of weights. Additional R packages offer convenient functions for calculating weighted estimates. For example, the <code>Hmisc</code> package includes functions such as <code>wtd.mean()</code>, <code>wtd.var(),</code> and <code>wtd.quantile()</code>, while the summarytools package supports weighted frequency tables and common descriptive statistics.</p>
+<section id="weighting-only-procedures" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="weighting-only-procedures"><span class="header-section-number">2.1</span> <strong>Weighting only procedures</strong></h2>
+<p>Base R provides some options for weighted analysis, including functions such as <code>weighted.mean()</code> and regression models like <code>lm()</code> that allow the use of weights. Additional R packages offer convenient functions for calculating weighted estimates. For example, the <code>Hmisc</code> package includes functions such as <code>wtd.mean()</code>, <code>wtd.var(),</code> and <code>wtd.quantile()</code>, while the summarytools package supports weighted frequency tables and common descriptive statistics.</p>
+<p>These fuctions can be used for producing weighted estimates, but they do not allow users to fully account for survey design features such as stratification, clustering and unequal selection probabilities.</p>
 </section>
-<section id="survey-analysis-functions" class="level2" data-number="2.2">
-<h2 data-number="2.2" class="anchored" data-anchor-id="survey-analysis-functions"><span class="header-section-number">2.2</span> <strong>Survey analysis functions</strong></h2>
-<p>The functions discussed above can be used for producing weighted estimates, but they do not allow users to fully account for survey design features such as stratification, clustering and unequal selection probabilities.</p>
+<section id="specialised-survey-procedures" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="specialised-survey-procedures"><span class="header-section-number">2.2</span> <strong>Specialised survey procedures</strong></h2>
 <p>The <code>survey</code> package provides a set of functions that apply survey weights and correctly account for the sample design when estimating standard errors and confidence intervals. Before using the package, you must identify the survey weights and design variables and create a survey design object. This resource includes step-by-step examples showing how to do this.</p>
 <p>The <code>srvyr</code> package is based on the <code>survey</code> package and designed to work better with <code>dplyr</code> and the tidyverse approach to R including piping.</p>
 </section>
