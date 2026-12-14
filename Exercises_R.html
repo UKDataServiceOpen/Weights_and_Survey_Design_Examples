@@ -158,7 +158,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="survey-weighting-and-design-in-r" class="level1" data-number="2">
 <h1 data-number="2"><span class="header-section-number">2</span> Survey weighting and design in R</h1>
-<p>There are several ways to apply survey weights in R. A key distinction is between general weighting functions which apply weifhts without accounting for the survey design, and survey-specific approaches, which can account for survey design when estimating measures of precision such as confidence intervals.</p>
+<p>There are several ways to apply survey weights in R. A key distinction is between weighting only functions which apply weights without accounting for the survey design, and specialised survey functions, which can account for survey design when estimating measures of precision such as confidence intervals.</p>
 <section id="weighting-only-procedures" class="level2" data-number="2.1">
 <h2 data-number="2.1" class="anchored" data-anchor-id="weighting-only-procedures"><span class="header-section-number">2.1</span> <strong>Weighting only procedures</strong></h2>
 <p>Base R provides some options for weighted analysis, including functions such as <code>weighted.mean()</code> and regression models like <code>lm()</code> that allow the use of weights. Additional R packages offer convenient functions for calculating weighted estimates. For example, the <code>Hmisc</code> package includes functions such as <code>wtd.mean()</code>, <code>wtd.var(),</code> and <code>wtd.quantile()</code>, while the summarytools package supports weighted frequency tables and common descriptive statistics.</p>
