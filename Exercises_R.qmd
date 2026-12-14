@@ -40,7 +40,7 @@ You can use this resource as a simple reference, or follow the examples using yo
 
 # Survey weighting and design in R
 
-There are several ways to apply survey weights in R. A key distinction is between general weighting functions which apply weifhts without accounting for the survey design, and survey-specific approaches, which can account for survey design when estimating measures of precision such as confidence intervals.
+There are several ways to apply survey weights in R. A key distinction is between weighting only functions which apply weights without accounting for the survey design, and specialised survey functions, which can account for survey design when estimating measures of precision such as confidence intervals.
 
 ## **Weighting only procedures**
 

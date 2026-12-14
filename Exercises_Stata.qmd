@@ -1,0 +1,446 @@
+---
+title: Using survey weights and survey design variables
+subtitle: Stata examples
+
+date: "June 2026"
+date-format: MMMM YYYY
+format:
+  html:
+    css: ukds_long.css
+    embed-resources: false
+    toc: true
+    toc-depth: 2
+    number-sections: true
+
+jupyter: nbstata
+execute:
+  echo: true
+---
+
+# Introduction
+
+Survey weights help make survey estimates more representative of the target population. Many surveys also use complex sample designs involving stratification and clustering. These design features should be taken into account when estimating standard errors and confidence intervals.
+
+This resource shows how to apply survey weights and account for survey design in Stata through examples using data from the 2017 British Social Attitudes Survey.
+
+The examples show how to:
+
+- apply survey weights when calculating a mean.
+
+- specify a survey design using `svyset`.
+
+- estimate means and proportions with confidence intervals.
+
+- produce estimates for population subgroups.
+
+For an introduction to the concepts covered here, including survey weights, stratification, clustering and design variables, see the companion resource *Survey Explainer: Survey weights and design variables*.
+
+You can use this resource as a simple reference, or follow the examples using your own copy of the data. Information on the required software and data is provided below.
+
+# Survey weighting and design in Stata
+
+There are several ways to apply survey weights in Stata. A key distinction is between weighting only commands which apply weights without accounting for the survey design, and specialised survey functions, which can account for survey design when estimating measures of precision such as confidence intervals.
+
+## **Weighting only procedures**
+
+Many Stata commands allow weights to be specified in square brackets. Stata distinguishes between four types of weights:
+
+| Weight type | Stata syntax | What the weights represent |
+|------------------|------------------|------------------------------------|
+| Probability weights | `pweight` | Survey sampling weights, generally based on the inverse probability of selection and often adjusted for non-response and calibration. |
+| Frequency weights | `fweight` | The number of identical observations represented by each record (whole-number counts). |
+| Analytic weights | `aweight` | The relative precision of observations, typically inversely proportional to their variance. |
+| Importance weights | `iweight` | Relative importance assigned to observations; their interpretation depends on the command. |
+
+For the survey weights used in this resource, `pweight` is the appropriate weight type. The types of weights accepted vary by command. For example, `mean`, `proportion` and `regress` accept probability weights, but `summarize` does not. It is important to select the weight type according to what the weights represent, rather than simply using a type that the command accepts.
+
+Commands such as `mean` with probability weights can produce weighted estimates, standard errors and confidence intervals that account for unequal weighting. However, applying probability weights alone does not account for other features of a complex survey design, such as stratification and clustering.
+
+For more information, see Stata's [guidance on weights and summary statistics](https://www.stata.com/support/faqs/statistics/weights-and-summary-statistics/) or type `help weight` in Stata.
+
+## **Specialised survey procedures**
+
+Stata provides a set of survey commands that apply survey weights and account for the sample design when estimating standard errors and confidence intervals. Before using these commands, you must identify the survey weights and design variables and declare the survey design using `svyset`. This resource includes step-by-step examples showing how to do this.
+
+Once the design is declared, the `svy:` prefix can be used with estimation commands such as `mean`, `proportion` and `regress`.
+
+# Data and software requirements
+
+To work through the examples on your own machine, you will need:
+
+- basic familiarity with Stata.
+
+- an up-to-date copy of Stata.
+
+- a UK Data Service account (for downloading the data)
+
+- a copy of the [2017 British Social Attitudes Survey (BSA)](https://beta.ukdataservice.ac.uk/datacatalogue/studies/study?id=8450) - the examples use the Stata (.dta) version of the dataset.
+
+# Identifying the survey design
+
+From the information in the dataset user guide, we can see that the 2017 British Social Attitudes (BSA) survey used a three-stage stratified random sample.
+
+- Postcode sectors were selected first, followed by addresses and then individuals.
+
+- The primary sampling units (postcode sectors) were:
+
+  - first stratified by sub-region, population density, and the proportion of owner-occupied housing.
+
+  - selected with probability proportional to size, so postcode sectors containing more addresses had a greater chance of being selected.
+
+To account for this design in the analysis, we need to identify the variables that contain information on the sampling weights, the strata, and the primary sampling units (clusters).
+
+From the data documentation, we can find the following.
+
+| Survey feature        | Variable   |
+|-----------------------|------------|
+| Weight                | `WtFactor` |
+| Stratum               | `StratID`  |
+| Primary sampling unit | `Spoint`   |
+
+# Preparing the data
+
+The first step is to read in the data using `use`. Note the code uses the Stata (.dta) version of the dataset. To run the code, you will need to update the file path to match the location where you saved the downloaded data.
+
+```{stata}
+clear all
+set more off
+
+* Read in the data
+
+* ------------------------------------------------------------------
+* DATA LOCATION:
+* Save the UKDA-8450-stata folder somewhere on your computer.
+* Then edit the path below to match its location.
+* Example:
+* local data_dir "C:/Data/UKDA-8450-stata"
+* ------------------------------------------------------------------
+
+local data_dir "C:/Data/UKDA-8450-stata"
+
+* Build the path to the dataset
+local bsa_file "`data_dir'/stata/stata13/bsa2017_for_ukda.dta"
+
+* Open the dataset
+use "`bsa_file'", clear
+
+* Check that the import was successful
+describe, short
+```
+
+The dataset should contain 3988 cases (rows) and 580 variables (columns).
+
+# Example 1: Mean age
+
+This example shows how weighting and survey design can affect survey estimates. We will:
+
+- calculate the unweighted mean age of respondents.
+
+- estimate the weighted mean age and its confidence interval using probability weights.
+
+- use Stata's survey commands to estimate the mean age and its confidence interval while accounting for the survey design.
+
+## Unweighted and weighted mean age
+
+To start, we will first calculate the unweighted mean age using `summarize`.
+
+```{stata}
+* Unweighted mean age
+summarize RAgeE
+scalar mean_age = r(mean)
+```
+
+To calculate the weighted mean age, we need to apply the survey weights using probability weights (`pweight`). Not all Stata commands accept probability weights. For example, `summarize` does not accept `pweight`, but the `mean` command does.
+
+Although `summarize` accepts analytic weights (`aweight`), which would produce the same weighted mean for the same observations, analytic weights and probability weights have different statistical interpretations. They should not really be treated as interchangeable when estimating measures of precision such as standard errors and confidence intervals.
+
+We therefore use `mean` with probability weights.
+
+```{stata}
+* Weighted mean age using probability weights
+mean RAgeE [pweight=WtFactor], level(95)
+
+* Store the results for comparison later
+* r(table) contains the mean, standard error and confidence limits
+matrix weighted_results = r(table)
+scalar weighted_mean_age = weighted_results[1,1]
+```
+
+How do they compare?
+
+```{stata}
+* Display results
+display "Unweighted mean age: " %4.1f mean_age " years"
+display "Weighted mean age:   " %4.1f weighted_mean_age " years"
+display "Difference:          " %4.1f (weighted_mean_age - mean_age) " years"
+```
+
+In this example, the weighted and unweighted estimates differ by around four years. This suggests that older respondents are over-represented in the unweighted sample relative to the target population. Applying the survey weights reduces this imbalance and produces a lower estimate of the population mean age.
+
+## Weighted confidence interval
+
+The output from `mean` with probability weights also includes the standard error and a 95% confidence interval for the weighted mean age. The confidence interval reflects the uncertainty around the estimate.
+
+The standard error takes unequal weighting into account but treats observations as independent and does not account for the stratification or clustering in the BSA sample. Later, we will compare this confidence interval with one that accounts for the survey design.
+
+## Specifying the survey design in Stata
+
+Stata provides survey commands that apply survey weights and account for the survey design when estimating standard errors and confidence intervals.
+
+To use these commands, we first need to declare the survey design. Stata stores information about the survey weights and sample design as part of the dataset in memory.
+
+To declare the survey design, we need the variables identified earlier:
+
+- `Spoint` - the primary sampling unit identifier.
+- `StratID` - the stratum identifier.
+- `WtFactor` - the survey weight.
+
+We declare the survey design using `svyset`. The design settings are then used by commands with the `svy:` prefix to produce estimates that account for the survey design.
+
+```{stata}
+* Declare the survey design
+svyset Spoint [pweight=WtFactor], strata(StratID) vce(linearized)
+```
+
+The survey design settings are now associated with the dataset in memory. The `vce(linearized)` option specifies Taylor linearisation for variance estimation.
+
+## Using the survey commands
+
+We can now use the `svy:` prefix to produce estimates that account for the survey design. Here we use `svy: mean` to estimate mean age of respondents.
+
+```{stata}
+* Estimate mean age using svy: mean
+svy: mean RAgeE, level(95)
+
+* Store the results table for later use
+matrix survey_mean_age = r(table)
+```
+
+The output includes the weighted mean, its standard error and a 95% confidence interval. Stata uses the declared survey design when estimating the standard error and uses the survey design degrees of freedom when constructing the confidence interval.
+
+We can now compare the survey-based estimate and confidence interval with those obtained earlier using probability weights alone. We use the stored results tables to display the mean, standard error and confidence limits for both approaches.
+
+```{stata}
+* Compare estimates and confidence intervals
+matrix comparison = (weighted_results[1,1], weighted_results[2,1], ///
+    weighted_results[5,1], weighted_results[6,1] \ ///
+    survey_mean_age[1,1], survey_mean_age[2,1], ///
+    survey_mean_age[5,1], survey_mean_age[6,1])
+matrix rownames comparison = Pweight_only Survey_design
+matrix colnames comparison = Mean_age SE CI95_lower CI95_upper
+matrix list comparison, format(%7.2f)
+```
+
+The weighted mean age should be the same using both approaches, provided they use the same observations. The standard errors and confidence intervals may differ. This is because the survey commands account for stratification and clustering when estimating uncertainty, whereas the earlier approach accounts for unequal weighting alone. The degrees of freedom used to construct the confidence intervals can also differ.
+
+Compare the width of the two confidence intervals. Clustering often reduces precision, whereas stratification can improve it. Accounting for the survey design does not necessarily produce a wider confidence interval. The survey-based confidence interval is the appropriate one for reporting the estimated population mean in this example.
+
+## Key points
+
+- Applying survey weights reduces the estimated mean age from approximately 52.2 years to 48.3 years.
+
+- Use probability weights (`pweight`) with commands such as `mean`. Do not substitute another weight type simply because a command does not accept probability weights.
+
+- The weighted mean should be the same using `mean` with probability weights or `svy: mean`, if both commands use the same observations.
+
+- Applying probability weights alone does not account for stratification or clustering. Use `svyset` and the `svy:` prefix to account for the survey design when estimating standard errors and confidence intervals.
+
+# Example 2: Estimating a proportion
+
+In this example, we will use Stata's survey commands and our declared survey design to estimate the proportion of respondents who report being interested in politics.
+
+The variable is `Politics`. Before calculating proportions, let's examine the distribution of the variable and its response categories.
+
+```{stata}
+* Frequency distribution of political interest (with value labels)
+tabulate Politics, missing
+
+* Display the underlying numeric response codes
+tabulate Politics, nolabel missing
+```
+
+Categories `1` ("A great deal") and `2` ("Quite a lot") represent respondents who report relatively high levels of interest in politics. In the next step, we combine these categories to estimate the proportion of adults who are interested in politics (in 2017). We code responses 1 and 2 as 1 and responses 3 to 5 as 0. We leave non-response categories (including code 8, "Don’t know") and missing values as missing, so the estimate refers to respondents who gave a substantive answer. In Stata, a logical expression alone would code missing responses as 0 in this example, so it is important to specify which responses are valid.
+
+```{stata}
+* Create an indicator for respondents who answered 1 or 2
+* Include only substantive responses (codes 1 to 5)
+generate byte politics_interest = inlist(Politics, 1, 2) if inrange(Politics, 1, 5)
+
+* Estimate the proportion interested in politics
+svy: proportion politics_interest, citype(logit) level(95)
+
+* Store the results table
+matrix politics_results = r(table)
+```
+
+The output from `svy: proportion` gives the estimated proportions for both categories of the indicator (0 and 1). The category of interest is 1, which appears in the second column of the stored results table when both categories are present. The `citype(logit)` option gives logit-transformed confidence intervals. For easier interpretation, we can convert the estimate and confidence interval to percentages.
+
+```{stata}
+* Convert estimate and confidence interval to percentages
+matrix politics_percent = (100*politics_results[1,2], ///
+    100*politics_results[5,2], 100*politics_results[6,2])
+matrix colnames politics_percent = Estimate Lower Upper
+matrix rownames politics_percent = Interested
+matrix list politics_percent, format(%6.1f)
+```
+
+**Try it:**
+
+Use `svy: proportion` and the variable `RAgecat5` to estimate the proportion of respondents aged 17-34. Run the code and compare to the solution below.
+
+::: {.callout-note collapse="true"}
+## Solution
+
+```{stata}
+* Explore the age-group variable
+tabulate RAgecat5, missing
+tabulate RAgecat5, nolabel missing
+
+* Create an indicator for respondents aged 17-34
+* Include valid age groups (codes 1 to 3); exclude DK/Ref (code 9)
+generate byte young = (RAgecat5 == 1) if inrange(RAgecat5, 1, 3)
+
+* Estimate the proportion and confidence interval
+svy: proportion young, citype(logit) level(95)
+matrix young_results = r(table)
+
+* Convert the estimate and confidence interval to percentages
+matrix young_percent = (100*young_results[1,2], ///
+    100*young_results[5,2], 100*young_results[6,2])
+matrix colnames young_percent = Estimate Lower Upper
+matrix rownames young_percent = Age_17_34
+matrix list young_percent, format(%6.1f)
+```
+:::
+
+## Example 2: Key points
+
+- `svy: proportion` can be used to estimate proportions and confidence intervals while accounting for the survey design.
+
+- The group of interest is specified using a binary indicator created from a logical expression, for example `(RAgecat5 == 1) if inrange(RAgecat5, 1, 3)`.
+
+- Check the response codes before creating binary indicators. Do not inadvertently code missing or non-substantive responses as 0.
+
+- Estimates are returned as proportions but can be converted to percentages for easier interpretation.
+
+# Example 3: Estimates for population sub-groups (domain estimates)
+
+In Example 2, we estimated the proportion of adults who reported being interested in politics. In this example, we will extend this analysis by estimating the proportion interested in politics separately within each Government Office Region (`GOR_ID`). These are examples of **domain estimates** because they describe subgroups of the population. In Stata, one way of producing domain estimates is using `svy: mean` with the `over()` option.
+
+In this example, we will:
+
+- use the binary variable `politics_interest` created in Example 2.
+
+- use the existing survey design settings (there is no need to run `svyset` again when adding a variable).
+
+- use `svy: mean` with `over()` to estimate the proportion interested in each Government Office Region.
+
+- convert the proportions to percentages.
+
+- plot the percentages to make it easier to compare.
+
+```{stata}
+* Use the indicator created in Example 2
+* Check that the existing survey design settings are retained
+svyset
+
+* Estimate proportion interested in politics by region
+svy: mean politics_interest, over(GOR_ID) level(95)
+
+* Store the results table for the regional plot
+matrix politics_region = r(table)
+
+* Convert point estimates and confidence limits to percentages
+matrix politics_region_pct = 100 * (politics_region[1,1...] \ ///
+    politics_region[5,1...] \ politics_region[6,1...])
+matrix rownames politics_region_pct = Estimate Lower Upper
+matrix list politics_region_pct, format(%6.1f)
+```
+
+The mean of a binary variable coded 0 and 1 is the proportion with a value of 1. Using the same indicator as in Example 2 ensures that the regional estimates use the same definition of political interest and exclude the same non-substantive responses. The confidence intervals from `svy: mean` use a linear approximation, rather than the logit-transformed intervals from `svy: proportion`.
+
+Let's now plot the point estimates and their confidence intervals. We temporarily create a dataset with one observation per region using the stored results. `preserve` and `restore` allow us to do this without losing the original survey dataset.
+
+```{stata}
+* Temporarily retain one observation per region in the estimation sample
+preserve
+keep if e(sample)
+keep GOR_ID
+quietly duplicates drop
+sort GOR_ID
+
+* Check that there is one observation per estimated domain
+assert _N == colsof(politics_region_pct)
+
+* Copy the estimates and confidence limits into variables
+* With one numeric over() variable, results follow the region code order
+generate double percent_interested = .
+generate double ci_lower = .
+generate double ci_upper = .
+
+forvalues i = 1/`=_N' {
+    quietly replace percent_interested = politics_region_pct[1,`i'] in `i'
+    quietly replace ci_lower = politics_region_pct[2,`i'] in `i'
+    quietly replace ci_upper = politics_region_pct[3,`i'] in `i'
+}
+
+* Use the region codes and their value labels for the vertical axis
+quietly levelsof GOR_ID, local(regions)
+
+* Plot point estimates and horizontal confidence intervals
+twoway (rcap ci_lower ci_upper GOR_ID, horizontal) ///
+       (scatter GOR_ID percent_interested), ///
+       ylabel(`regions', valuelabel angle(horizontal)) ///
+       yscale(reverse) ///
+       xtitle("Interested in politics (%)") ///
+       ytitle("Government Office Region") ///
+       legend(off)
+
+* Restore the original survey dataset
+restore
+```
+
+Compare the estimates of political interest across regions, in particular the North East and London. The confidence intervals help us assess the precision of the regional estimates and indicate that some variation may reflect sampling uncertainty. A formal comparison of regions would require a statistical test that accounts for the survey design.
+
+## An additional note on subsetting
+
+Another way to estimate statistics for a subgroup is to specify a particular group in the analysis. For example, we might be interested in the proportion of respondents aged 17-34 who report being interested in politics.
+
+Stata users may be familiar with using an `if` qualifier to restrict an analysis. However, when estimating statistics for a survey population subgroup, using `if` directly with an estimation command can exclude information about the sample design that is needed to estimate standard errors correctly.
+
+For example, the following command restricts the sample to respondents in the younger age group. It is shown for comparison, not as the recommended method for survey domain estimation.
+
+```{stata}
+* Restrict the sample (not recommended for domain estimation)
+capture noisily svy: mean politics_interest if RAgecat5 == 1, level(95)
+```
+
+Instead, use the `subpop()` option with the `svy:` prefix. We create a binary indicator `young_domain` using the same age categories as in the solution to Example 2. It identifies the subgroup. Observations coded 1 are in the subgroup, observations coded 0 are outside it, and missing values indicate unknown membership.
+
+```{stata}
+* Identify the subgroup, excluding unknown age groups
+generate byte young_domain = (RAgecat5 == 1) if inrange(RAgecat5, 1, 3)
+
+* Estimate the proportion for the subgroup using subpop()
+svy, subpop(young_domain): mean politics_interest, level(95)
+```
+
+The point estimates may be identical, but the standard errors and confidence intervals can differ. In some cases, restricting the sample using `if` may even leave strata with only one sampling unit and prevent Stata from calculating standard errors. `subpop()` retains the relevant information about the survey design outside the subgroup for variance estimation.
+
+There are a few points to note when analysing subgroups of survey data.
+
+- Survey weights are usually designed to make the full sample representative of the target population. Consider whether the weights are appropriate for estimates for the subgroup of interest.
+
+- Keep the full survey dataset available for variance estimation. Do not drop observations outside the subgroup before estimating domain statistics. Use `subpop()` for a particular subgroup or `over()` to obtain estimates for several groups at once.
+
+For more information, see Stata's [guidance on subpopulation estimation](https://www.stata.com/support/faqs/statistics/subpopulation-estimation/).
+
+## Key points
+
+- Domain estimates describe subgroups of the population, such as regions, age groups or men and women.
+
+- The `over()` option with `svy: mean` or `svy: proportion` can be used to estimate statistics for multiple subgroups in a single command while accounting for the survey design.
+
+- If new variables are added to the dataset after declaring the survey design, the existing `svyset` settings are retained. You do not need to declare the design again unless the design settings have changed.
+
+- Be cautious when analysing a subgroup separately. Survey weights may not make the subsample representative of the corresponding population subgroup. Declare the survey design first and use `subpop()` rather than an `if` qualifier or dropping observations when estimating statistics for a particular subgroup.
